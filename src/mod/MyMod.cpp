@@ -1,6 +1,7 @@
 #include "mod/MyMod.h"
 
 #include <filesystem>
+#include <fstream>
 
 #include <pl/Mod.hpp>
 
@@ -46,6 +47,11 @@ bool ClangeMeMod::load() {
 bool ClangeMeMod::enable() {
     auto &self = getSelf();
     self.getLogger().debug("Enabling...");
+
+    // Proof that our code runs: write a small file
+    std::ofstream out(self.getDataDir() / "alive.txt", std::ios::app);
+    out << "BYV code is running\n";
+
     if (!mConfig.enabled) {
         self.getLogger().info("clange_me is disabled by config");
         return true;
