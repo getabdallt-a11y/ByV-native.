@@ -1,4 +1,5 @@
 #include "mod/MyMod.h"
+#include "mod/byv_physics.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -48,9 +49,9 @@ bool ClangeMeMod::enable() {
     auto &self = getSelf();
     self.getLogger().debug("Enabling...");
 
-    // Proof that our code runs: write a small file
     std::ofstream out(self.getDataDir() / "alive.txt", std::ios::app);
     out << "BYV code is running\n";
+    byv::runSelfTest(self.getDataDir());
 
     if (!mConfig.enabled) {
         self.getLogger().info("clange_me is disabled by config");
@@ -63,13 +64,11 @@ bool ClangeMeMod::enable() {
 
 bool ClangeMeMod::disable() {
     getSelf().getLogger().debug("Disabling...");
-    // Undo enable-time state here.
     return true;
 }
 
 bool ClangeMeMod::unload() {
     getSelf().getLogger().debug("Unloading...");
-    // Release load-time resources here.
     mConfigFile.reset();
     return true;
 }
