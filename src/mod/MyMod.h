@@ -6,13 +6,13 @@
 
 #include <pl/Mod.hpp>
 
-namespace clange_me {
+namespace byv_native {
 
-class ClangeMeMod {
+class ByvNativeMod {
   public:
-    static ClangeMeMod &instance();
+    static ByvNativeMod &instance();
 
-    ClangeMeMod();
+    ByvNativeMod();
 
     [[nodiscard]] ll::mod::NativeMod &getSelf() const { return mSelf; }
 
@@ -22,9 +22,14 @@ class ClangeMeMod {
     bool unload();
 
   private:
+    void registerModMenu();
+    void unregisterModMenu();
+    void saveConfig();
+
     ll::mod::NativeMod &mSelf;
     ModConfig mConfig;
     std::optional<pl::config::ConfigFile<ModConfig>> mConfigFile;
+    bool mMenuRegistered = false;
 };
 
-} // namespace clange_me
+} // namespace byv_native
