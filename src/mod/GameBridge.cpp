@@ -312,12 +312,12 @@ void pushBoxLines(std::vector<LineSeg> &out, byv::V center, byv::Q rot, float ha
         const byv::ColorRGBA inner{color.r * 0.72f, color.g * 0.72f, color.b * 0.72f, 0.85f};
         const float s = halfSize;
         const std::array<std::array<byv::V, 2>, 6> diag{{
-            {{-s, -s, -s}, {s, s, -s}},
-            {{-s, -s, s}, {s, s, s}},
-            {{-s, -s, -s}, {-s, s, s}},
-            {{s, -s, -s}, {s, s, s}},
-            {{-s, s, -s}, {s, s, s}},
-            {{-s, -s, -s}, {s, -s, s}},
+            {{{-s, -s, -s}, {s, s, -s}}},
+            {{{-s, -s, s}, {s, s, s}}},
+            {{{-s, -s, -s}, {-s, s, s}}},
+            {{{s, -s, -s}, {s, s, s}}},
+            {{{-s, s, -s}, {s, s, s}}},
+            {{{-s, -s, -s}, {s, -s, s}}},
         }};
         for (const auto &d : diag) {
             out.push_back(LineSeg{center + byv::rotate(rot, d[0]),

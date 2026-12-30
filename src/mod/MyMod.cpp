@@ -106,37 +106,44 @@ void ByvNativeMod::registerModMenu() {
         return;
     }
 
-    auto makeActionBtn = [](const char *id, const char *display, const char *label,
-                            std::uint32_t bg, auto callback) {
-        pl::modmenu::ButtonBuilder(id, display)
-            .moduleId(std::string(kModuleId))
-            .modId(std::string(kModId))
-            .label(label)
-            .behavior(pl::modmenu::ButtonBehavior::Click)
-            .stylePreset(pl::modmenu::ButtonStylePreset::Accent)
-            .styleColors(bg, 0xCCFFFFFFu, 0x88FFFFFFu)
-            .onEvent([cb = std::move(callback)](std::string_view, pl::modmenu::ButtonEvent ev,
-                                                float) {
-                if (ev == pl::modmenu::ButtonEvent::Click)
-                    cb();
-            })
-            .registerButton();
+    auto makeActionBtn = [this](const char *id, const char *display, const char *label,
+                                std::uint32_t bg, auto callback) {
+        const bool btnOk =
+            pl::modmenu::ButtonBuilder(id, display)
+                .moduleId(std::string(kModuleId))
+                .modId(std::string(kModId))
+                .label(label)
+                .behavior(pl::modmenu::ButtonBehavior::Click)
+                .stylePreset(pl::modmenu::ButtonStylePreset::Accent)
+                .styleColors(bg, 0xCCFFFFFFu, 0x88FFFFFFu)
+                .onEvent([cb = std::move(callback)](std::string_view, pl::modmenu::ButtonEvent ev,
+                                                    float) {
+                    if (ev == pl::modmenu::ButtonEvent::Click)
+                        cb();
+                })
+                .registerButton();
+        if (!btnOk)
+            getSelf().getLogger().warn("Failed to register button {}", id);
     };
 
-    auto makeDriveBtn = [](const char *id, const char *display, const char *label, DriveKey key) {
-        pl::modmenu::ButtonBuilder(id, display)
-            .moduleId(std::string(kModuleId))
-            .modId(std::string(kModId))
-            .label(label)
-            .behavior(pl::modmenu::ButtonBehavior::Hold)
-            .stylePreset(pl::modmenu::ButtonStylePreset::Keycap)
-            .onEvent([key](std::string_view, pl::modmenu::ButtonEvent ev, float) {
-                if (ev == pl::modmenu::ButtonEvent::Down)
-                    GameBridge::instance().setDriveKey(key, true);
-                else if (ev == pl::modmenu::ButtonEvent::Up)
-                    GameBridge::instance().setDriveKey(key, false);
-            })
-            .registerButton();
+    auto makeDriveBtn = [this](const char *id, const char *display, const char *label,
+                               DriveKey key) {
+        const bool btnOk =
+            pl::modmenu::ButtonBuilder(id, display)
+                .moduleId(std::string(kModuleId))
+                .modId(std::string(kModId))
+                .label(label)
+                .behavior(pl::modmenu::ButtonBehavior::Hold)
+                .stylePreset(pl::modmenu::ButtonStylePreset::Keycap)
+                .onEvent([key](std::string_view, pl::modmenu::ButtonEvent ev, float) {
+                    if (ev == pl::modmenu::ButtonEvent::Down)
+                        GameBridge::instance().setDriveKey(key, true);
+                    else if (ev == pl::modmenu::ButtonEvent::Up)
+                        GameBridge::instance().setDriveKey(key, false);
+                })
+                .registerButton();
+        if (!btnOk)
+            getSelf().getLogger().warn("Failed to register button {}", id);
     };
 
     makeActionBtn("byv_native.btn_glue", "BYV Glue", "GLUE", 0xAA16A34Au,
