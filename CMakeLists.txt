@@ -1,17 +1,17 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(levilauncher_android_mod_template LANGUAGES CXX)
+project(byv_native LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
-set(MOD_ID "clange_me" CACHE STRING "LeviLauncher mod package directory name")
-set(MOD_NAME "Clange Me Mod" CACHE STRING "LeviLauncher mod display name")
-set(MOD_AUTHOR "clange_me" CACHE STRING "LeviLauncher mod author")
-set(MOD_VERSION "0.1.0" CACHE STRING "LeviLauncher mod version")
-set(MOD_LIBRARY_NAME "clange_me" CACHE STRING "Native library name without lib prefix or .so suffix")
+set(MOD_ID "byv_native" CACHE STRING "LeviLauncher mod package directory name")
+set(MOD_NAME "BYV Native" CACHE STRING "LeviLauncher mod display name")
+set(MOD_AUTHOR "getabdallt-a11y" CACHE STRING "LeviLauncher mod author")
+set(MOD_VERSION "0.2.1" CACHE STRING "LeviLauncher mod version")
+set(MOD_LIBRARY_NAME "byv_native" CACHE STRING "Native library name without lib prefix or .so suffix")
 set(MOD_MINECRAFT_VERSIONS "[]" CACHE STRING "Raw JSON array for manifest minecraft_versions")
 set(MOD_ICON "" CACHE STRING "Optional package-relative icon path, such as icon.png")
 
@@ -20,7 +20,7 @@ include(FetchContent)
 FetchContent_Declare(
     preloader_android
     GIT_REPOSITORY https://github.com/LiteLDev/preloader-android.git
-    GIT_TAG 0.2.2
+    GIT_TAG cc08b40a31471d3e2dedb267f5f17b28da2b0604
     SOURCE_SUBDIR cmake/preloader-sdk
 )
 FetchContent_Declare(
@@ -119,6 +119,7 @@ endif()
 add_library(${MOD_LIBRARY_NAME} SHARED
     src/main.cpp
     src/mod/Config.cpp
+    src/mod/GameBridge.cpp
     src/mod/MyMod.cpp
 )
 
