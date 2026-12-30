@@ -14,7 +14,6 @@
 namespace byv_native {
 
 namespace {
-constexpr std::string_view kModId = "byv_native";
 constexpr std::string_view kModuleId = "byv_native.vehicle";
 
 bool parseBool(std::string_view v) {
@@ -41,9 +40,12 @@ void ByvNativeMod::registerModMenu() {
     if (mMenuRegistered)
         return;
 
+    auto &self = getSelf();
+
+    // Do NOT hardcode .modId() — let Preloader bind it to the owning mod ID
+    // (CurrentOwnerModId) so registration works regardless of folder name.
     const bool ok =
         pl::modmenu::ModuleBuilder(std::string(kModuleId), "BYV Moving Blocks")
-            .modId(std::string(kModId))
             .description("Glue blocks into real 3D moving physics contraptions (26.71).")
             .defaultEnabled(mConfig.enabled)
             .config("glue_mode", "Glue Mode (tap blocks)", pl::modmenu::ConfigType::Toggle,
@@ -101,67 +103,89 @@ void ByvNativeMod::registerModMenu() {
             })
             .registerModule();
 
+    int buttonsOk = 0;
+    constexpr int kTotalButtons = 9;
+
     if (!ok) {
-        getSelf().getLogger().warn("ModMenu module registration returned false");
-        return;
+        self.getLogger().warn("ModMenu module registration returned false (ownerId={})",
+                              self.getId());
+    } else {
+        auto makeActionBtn = [this, &buttonsOk](const char *id, const char *display,
+                                                const char *label, std::uint32_t bg,
+                                                auto callback) {
+            const bool btnOk =
+                pl::modmenu::ButtonBuilder(id, display)
+                    .moduleId(std::string(kModuleId))
+                    .label(label)
+                    .defaultVisible(true)
+                    .sizeScale(1.15f, 1.0f)
+                    .behavior(pl::modmenu::ButtonBehavior::Click)
+                    .stylePreset(pl::modmenu::ButtonStylePreset::Accent)
+                    .styleColors(bg, 0xCCFFFFFFu, 0x88FFFFFFu)
+                    .onEvent([cb = std::move(callback)](std::string_view,
+                                                        pl::modmenu::ButtonEvent ev, float) {
+                        if (ev == pl::modmenu::ButtonEvent::Click)
+                            cb();
+                    })
+                    .registerButton();
+            if (btnOk)
+                ++buttonsOk;
+            else
+                getSelf().getLogger().warn("Failed to register button {}", id);
+        };
+
+        auto makeDriveBtn = [this, &buttonsOk](const char *id, const char *display,
+                                               const char *label, DriveKey key) {
+            const bool btnOk =
+                pl::modmenu::ButtonBuilder(id, display)
+                    .moduleId(std::string(kModuleId))
+                    .label(label)
+                    .defaultVisible(true)
+                    .sizeScale(1.0f, 1.0f)
+                    .behavior(pl::modmenu::ButtonBehavior::Hold)
+                    .stylePreset(pl::modmenu::ButtonStylePreset::Keycap)
+                    .onEvent([key](std::string_view, pl::modmenu::ButtonEvent ev, float) {
+                        if (ev == pl::modmenu::ButtonEvent::Down)
+                            GameBridge::instance().setDriveKey(key, true);
+                        else if (ev == pl::modmenu::ButtonEvent::Up)
+                            GameBridge::instance().setDriveKey(key, false);
+                    })
+                    .registerButton();
+            if (btnOk)
+                ++buttonsOk;
+            else
+                getSelf().getLogger().warn("Failed to register button {}", id);
+        };
+
+        makeActionBtn("byv_native.btn_glue", "BYV Glue", "GLUE", 0xAA16A34Au,
+                      [] { GameBridge::instance().toggleGlueMode(); });
+        makeActionBtn("byv_native.btn_launch", "BYV Launch/Park", "GO/STOP", 0xAA2563EBu,
+                      [] { GameBridge::instance().launchOrPark(); });
+        makeActionBtn("byv_native.btn_inspect", "BYV Inspector", "ID", 0xAAD97706u,
+                      [] { GameBridge::instance().toggleInspectorMode(); });
+        makeActionBtn("byv_native.btn_clear", "BYV Clear", "CLR", 0xAADC2626u,
+                      [] { GameBridge::instance().clearAll(); });
+
+        makeDriveBtn("byv_native.btn_fwd", "BYV Forward", "FWD", DriveKey::Forward);
+        makeDriveBtn("byv_native.btn_back", "BYV Back", "BACK", DriveKey::Backward);
+        makeDriveBtn("byv_native.btn_left", "BYV Left", "LEFT", DriveKey::Left);
+        makeDriveBtn("byv_native.btn_right", "BYV Right", "RIGHT", DriveKey::Right);
+        makeDriveBtn("byv_native.btn_lift", "BYV Lift", "LIFT", DriveKey::Lift);
+
+        pl::modmenu::setModuleEnabled(kModuleId, mConfig.enabled);
+        mMenuRegistered = true;
     }
 
-    auto makeActionBtn = [this](const char *id, const char *display, const char *label,
-                                std::uint32_t bg, auto callback) {
-        const bool btnOk =
-            pl::modmenu::ButtonBuilder(id, display)
-                .moduleId(std::string(kModuleId))
-                .modId(std::string(kModId))
-                .label(label)
-                .behavior(pl::modmenu::ButtonBehavior::Click)
-                .stylePreset(pl::modmenu::ButtonStylePreset::Accent)
-                .styleColors(bg, 0xCCFFFFFFu, 0x88FFFFFFu)
-                .onEvent([cb = std::move(callback)](std::string_view, pl::modmenu::ButtonEvent ev,
-                                                    float) {
-                    if (ev == pl::modmenu::ButtonEvent::Click)
-                        cb();
-                })
-                .registerButton();
-        if (!btnOk)
-            getSelf().getLogger().warn("Failed to register button {}", id);
-    };
-
-    auto makeDriveBtn = [this](const char *id, const char *display, const char *label,
-                               DriveKey key) {
-        const bool btnOk =
-            pl::modmenu::ButtonBuilder(id, display)
-                .moduleId(std::string(kModuleId))
-                .modId(std::string(kModId))
-                .label(label)
-                .behavior(pl::modmenu::ButtonBehavior::Hold)
-                .stylePreset(pl::modmenu::ButtonStylePreset::Keycap)
-                .onEvent([key](std::string_view, pl::modmenu::ButtonEvent ev, float) {
-                    if (ev == pl::modmenu::ButtonEvent::Down)
-                        GameBridge::instance().setDriveKey(key, true);
-                    else if (ev == pl::modmenu::ButtonEvent::Up)
-                        GameBridge::instance().setDriveKey(key, false);
-                })
-                .registerButton();
-        if (!btnOk)
-            getSelf().getLogger().warn("Failed to register button {}", id);
-    };
-
-    makeActionBtn("byv_native.btn_glue", "BYV Glue", "GLUE", 0xAA16A34Au,
-                  [] { GameBridge::instance().toggleGlueMode(); });
-    makeActionBtn("byv_native.btn_launch", "BYV Launch/Park", "GO/STOP", 0xAA2563EBu,
-                  [] { GameBridge::instance().launchOrPark(); });
-    makeActionBtn("byv_native.btn_inspect", "BYV Inspector", "ID", 0xAAD97706u,
-                  [] { GameBridge::instance().toggleInspectorMode(); });
-    makeActionBtn("byv_native.btn_clear", "BYV Clear", "CLR", 0xAADC2626u,
-                  [] { GameBridge::instance().clearAll(); });
-
-    makeDriveBtn("byv_native.btn_fwd", "BYV Forward", "FWD", DriveKey::Forward);
-    makeDriveBtn("byv_native.btn_back", "BYV Back", "BACK", DriveKey::Backward);
-    makeDriveBtn("byv_native.btn_left", "BYV Left", "LEFT", DriveKey::Left);
-    makeDriveBtn("byv_native.btn_right", "BYV Right", "RIGHT", DriveKey::Right);
-    makeDriveBtn("byv_native.btn_lift", "BYV Lift", "LIFT", DriveKey::Lift);
-
-    mMenuRegistered = true;
+    // Write diagnostic status so issues on device are immediately visible.
+    std::ofstream status(self.getDataDir() / "status.txt", std::ios::trunc);
+    if (status) {
+        status << "version=0.2.1\n";
+        status << "mod_id=" << self.getId() << "\n";
+        status << "mod_name=" << self.getName() << "\n";
+        status << "module_registered=" << (ok ? "true" : "false") << "\n";
+        status << "buttons_registered=" << buttonsOk << "/" << kTotalButtons << "\n";
+        status << "enabled=" << (mConfig.enabled ? "true" : "false") << "\n";
+    }
 }
 
 void ByvNativeMod::unregisterModMenu() {
@@ -174,12 +198,13 @@ void ByvNativeMod::unregisterModMenu() {
     };
     for (const char *id : buttons)
         pl::modmenu::unregisterButton(id);
+    pl::modmenu::unregisterModule(kModuleId);
     mMenuRegistered = false;
 }
 
 bool ByvNativeMod::load() {
     auto &self = getSelf();
-    self.getLogger().debug("Loading BYV Native...");
+    self.getLogger().debug("Loading BYV Native 0.2.1...");
 
     std::error_code ec;
     std::filesystem::create_directories(self.getDataDir(), ec);
@@ -204,18 +229,22 @@ bool ByvNativeMod::load() {
         mConfig = mConfigFile->value();
     }
 
-    self.getLogger().info("Loaded {} from {}", self.getName(), self.getModDir().string());
+    // Register Mod Menu module and buttons during load() to match official
+    // LeviLauncher Android lifecycle timing.
+    registerModMenu();
+
+    self.getLogger().info("Loaded {} (id={}) from {}", self.getName(), self.getId(),
+                          self.getModDir().string());
     return true;
 }
 
 bool ByvNativeMod::enable() {
     auto &self = getSelf();
-    self.getLogger().info("Enabling BYV Native 26.71...");
+    self.getLogger().info("Enabling BYV Native 0.2.1 (26.71)...");
 
-    // Keep self-test artifact for quick verification in mod data directory.
     {
         std::ofstream out(self.getDataDir() / "alive.txt", std::ios::app);
-        out << "BYV Native 0.2.0 running\n";
+        out << "BYV Native 0.2.1 running\n";
     }
     byv::runSelfTest(self.getDataDir());
 

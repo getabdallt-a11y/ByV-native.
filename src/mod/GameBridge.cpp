@@ -869,10 +869,17 @@ void installGameHooksIfReady() {
     }
 
     g_hooksInstalled = true;
-    logInfo("Hooks active (update=" + std::to_string(okUpdate) +
-            " render=" + std::to_string(g_renderLevelHook.installed()) +
-            " useItemOn=" + std::to_string(g_gmUseItemOnHook.installed() || g_smUseItemOnHook.installed()) +
-            " interact=" + std::to_string(g_gmInteractHook.installed() || g_smInteractHook.installed()) + ")");
+    const std::string summary =
+        "Hooks active (update=" + std::to_string(okUpdate) +
+        " render=" + std::to_string(g_renderLevelHook.installed()) +
+        " useItemOn=" + std::to_string(g_gmUseItemOnHook.installed() || g_smUseItemOnHook.installed()) +
+        " interact=" + std::to_string(g_gmInteractHook.installed() || g_smInteractHook.installed()) + ")";
+    logInfo(summary);
+    if (!g_dataDir.empty()) {
+        std::ofstream status(g_dataDir / "status.txt", std::ios::app);
+        if (status)
+            status << "hooks=" << summary << "\n";
+    }
 }
 
 void *dlopenDetour(const char *filename, int flags) {
